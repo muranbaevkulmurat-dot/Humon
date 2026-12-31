@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Humon</title>
+<meta name="claude:search" content="Humon — личный ИИ-помощник в виде чата. Можно писать или диктовать вопросы, ответы приходят от Claude и при желании читаются вслух. Светящееся кольцо показывает, когда помощник думает.">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--ring:#2563eb;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#fff}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#fff;color:#14213d;font:16px/1.55 "Exo 2",system-ui,sans-serif;display:flex;flex-direction:column;max-width:720px;margin:auto;padding:14px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;flex:1}
+#orb{width:36px;height:36px;border-radius:50%;border:4px double var(--ring);box-shadow:0 0 12px #2563eb66}
+.busy{animation:p 1s infinite alternate}@keyframes p{to{transform:scale(.75)}}
+@media(prefers-reduced-motion:reduce){.busy{animation:none;border-style:dashed!important}}
+#log{flex:1;overflow-y:auto;padding:16px 0}
+.m{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;width:fit-content;max-width:92%}
+.u{margin-left:auto;background:#eef4ff;padding:10px 15px;border-radius:18px}
+.row{display:flex;align-items:center;gap:6px;border:1px solid #d5deea;border-radius:28px;padding:6px;box-shadow:0 4px 18px #14213d14}
+.row:focus-within{border-color:var(--ring)}
+#q{flex:1;min-width:0;border:0;outline:0;font:inherit;padding:8px;background:none}
+button,.ic{display:grid;place-items:center;width:40px;height:40px;flex:none;border:0;border-radius:50%;background:#eef4ff;color:var(--ring);cursor:pointer}
+button[hidden],.ic[hidden]{display:none}#go{background:var(--ring);color:#fff}
+button:focus-visible,.ic:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pic{position:absolute;opacity:0;width:1px;height:1px}.has{background:var(--ring);color:#fff}
+/* black theme */
+:root{color-scheme:dark;background:#000000;--ring:#fff}
+body{background:#000000;color:#fff}
+#orb{box-shadow:0 0 12px #ffffff80}
+.u,button,.ic{background:#ffffff26;color:#fff}
+.row{border-color:#ffffff80;box-shadow:none}
+#q,#q::placeholder{color:#fff}
+#go,.has{background:#fff;color:#000000}
+#orb{width:48px;height:48px;border:0;box-shadow:none;border-radius:12px;fill:initial;stroke:none}#orb *{stroke-linejoin:round}
+#dancer{text-align:center}#dancer[hidden]{display:none}
+#dancer svg{width:170px;height:195px;fill:none;stroke:#3ef2ff;stroke-width:11;filter:drop-shadow(0 0 10px #4c7dff)}
+#dancer rect,#dancer circle{stroke:none}
+#dancer g{transform-box:view-box}
+.all{animation:hop .5s ease-in-out infinite alternate}
+.armL{transform-origin:62px 118px;animation:wave .5s ease-in-out infinite alternate}
+.armR{transform-origin:138px 118px;animation:wave .5s ease-in-out -.5s infinite alternate}
+.legL{transform-origin:82px 165px;animation:kick 1s ease-in-out infinite}
+.legR{transform-origin:118px 165px;animation:kick 1s ease-in-out -.5s infinite}
+.head{transform-origin:100px 98px;animation:nod 1s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-10px)}}
+@keyframes wave{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@keyframes kick{50%{transform:rotate(18deg)}}
+@keyframes nod{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){#dancer g{animation:none}}
+#dancer svg[hidden],#quick button[hidden]{display:none}
+#quick{display:flex;gap:6px;overflow-x:auto;padding:6px 0}#quick button{font-size:19px}
+#hist,#gear{font-size:18px}
+dialog{background:#161622;color:#fff;border:1px solid #555;border-radius:16px;width:min(360px,92vw);max-height:80vh}
+dialog label{display:flex;justify-content:space-between;gap:8px;margin:12px 0}
+dialog button{width:100%;height:auto;min-height:40px;border-radius:10px;margin-top:8px;padding:6px 10px;font:inherit;display:block}
+select{font:inherit;background:#222;color:#fff;border-radius:8px}
+.d1 .all{animation:spin 1.6s linear infinite}
+.d2 .all{animation:jump .7s ease-in-out infinite}
+.d3 .all{animation:swing .8s ease-in-out infinite alternate}
+.d4 .all{animation:pulse .6s ease-in-out infinite alternate}
+#dancer .all{transform-origin:100px 125px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes jump{40%{transform:translateY(-35px)}70%{transform:translateY(5px) scale(1.05,.92)}}
+@keyframes swing{from{transform:translateX(-35px) rotate(-15deg)}to{transform:translateX(35px) rotate(15deg)}}
+@keyframes pulse{to{transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){#dancer .all{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="auth" style="position:fixed;inset:0;background:#000;display:grid;place-content:center;gap:10px;z-index:9;padding:20px">
+<h2>Humon</h2><input id="em" type="email" placeholder="Почта" autocomplete="username"><input id="pw" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password">
+<button id="in">Войти</button><button id="reg">Создать аккаунт</button><button id="forgot">Забыли пароль?</button><p id="msg" role="status"></p></div>
+<style>#auth input,#auth button{width:260px;max-width:80vw;height:44px;border-radius:10px;font:inherit;padding:0 12px;border:1px solid #777;background:#161622;color:#fff}</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),el=i=>document.getElementById(i);
+const signed=new Promise(done=>auth.onAuthStateChanged(u=>{if(u){el('auth').style.display='none';done(u)}}));
+const run=async(f,ok)=>{try{await f();el('msg').textContent=ok||''}catch(e){el('msg').textContent='Не получилось. Проверьте почту и пароль. ('+e.code+')'}};
+el('in').onclick=()=>run(()=>auth.signInWithEmailAndPassword(el('em').value,el('pw').value));
+el('reg').onclick=()=>run(()=>auth.createUserWithEmailAndPassword(el('em').value,el('pw').value));
+el('forgot').onclick=()=>run(()=>auth.sendPasswordResetEmail(el('em').value),'Если аккаунт есть, письмо отправлено.');
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({type:f.type,data:r.result.split(',')[1]});r.onerror=no;r.readAsDataURL(f)});
+async function askAI(messages,opts){
+ const u=await signed,image=opts.images&&await b64(opts.images[0]);
+ const res=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({messages,image})});
+ if(!res.ok)throw {code:res.status===429?'rate_limited':'error'};
+ return res.json();
+}
+askAI.limits=async()=>({images:true,webSearch:true});
+window.claude={use:async n=>{const u=await signed;return n==='sample'?askAI:n==='db'?firebase.firestore():{id:async()=>u.uid}}};
+</script>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="48" height="48" id="orb" aria-hidden="true">
+<defs>
+ <radialGradient id="bg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#1a2a6c"/><stop offset="1" stop-color="#02030a"/></radialGradient>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ef2ff"/><stop offset=".5" stop-color="#4c7dff"/><stop offset="1" stop-color="#c25bff"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="172" fill="none" stroke="url(#g)" stroke-width="22" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="172" fill="none" stroke="url(#g)" stroke-width="12"/>
+<circle cx="256" cy="256" r="202" fill="none" stroke="url(#g)" stroke-width="4" stroke-dasharray="180 137" stroke-linecap="round" opacity=".7"/>
+<g stroke="#fff" stroke-width="34" stroke-linecap="round" fill="none">
+ <path d="M198 186v140M314 186v140"/><path d="M198 256q29-34 58 0t58 0" stroke="url(#g)" stroke-width="24"/>
+</g>
+<path d="M378 92q6 30 36 36-30 6-36 36-6-30-36-36 30-6 36-36z" fill="#fff"/>
+</svg>
+<h1>Humon</h1><button id="hist" title="Мои чаты" aria-label="Мои чаты">🕘</button><button id="gear" title="Настройки" aria-label="Настройки">⚙️</button><button id="new" aria-label="Новый чат" title="Новый чат"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<dialog id="set"><h2>Настройки</h2><p id="where">Проверяю, где сохраняются чаты…</p>
+<label>Персонаж <select id="who"><option value="0">🤖 Робот</option><option value="1">🐱 Кот</option><option value="2">👻 Призрак</option></select></label>
+<label>Фон <select id="bg"><option value="#000000">Чёрный</option><option value="#0b1d4d">Синий</option><option value="#1f0b38">Фиолетовый</option></select></label>
+<label>Размер текста <select id="size"><option value="16px">Обычный</option><option value="19px">Крупный</option></select></label>
+<label><input type="checkbox" id="say"> Озвучивать ответы</label>
+<button id="out" onclick="firebase.auth().signOut().then(()=>location.reload())">Выйти из аккаунта</button><button id="wipe">Удалить все чаты</button><form method="dialog"><button>Закрыть</button></form></dialog>
+<dialog id="list"><h2>Мои чаты</h2><div id="chats"></div><form method="dialog"><button>Закрыть</button></form></dialog>
+<div id="log" aria-live="polite"></div>
+<div id="dancer" hidden><svg viewBox="0 0 200 230" role="img" aria-label="Humon танцует">
+<g class="all"><g class="legL"><path d="M82 165l-10 45h-14"/></g><g class="legR"><path d="M118 165l10 45h14"/></g>
+<g class="armL"><path d="M62 118L28 96 22 62"/></g><g class="armR"><path d="M138 118l34-22 6-34"/></g>
+<rect x="60" y="100" width="80" height="70" rx="28" fill="#4c7dff"/><circle cx="100" cy="135" r="11" fill="#3ef2ff"/>
+<g class="head"><path d="M100 30V14"/><circle cx="100" cy="12" r="7" fill="#c25bff"/><rect x="50" y="28" width="100" height="70" rx="32" fill="#fff"/><rect x="62" y="44" width="76" height="38" rx="19" fill="#0b1030"/><path d="M75 64q8-12 16 0M109 64q8-12 16 0" style="stroke:#3ef2ff;stroke-width:5"/></g></g></svg><svg viewBox="0 0 200 230" role="img" aria-label="Персонаж танцует" hidden><g class="all"><g class="legL"><path d="M82 165l-10 45h-14"/></g><g class="legR"><path d="M118 165l10 45h14"/></g><g class="armL"><path d="M62 118L28 96 22 62"/></g><g class="armR"><path d="M138 118l34-22 6-34"/></g><rect x="60" y="100" width="80" height="70" rx="34" fill="#ff8c42"/><g class="head"><path d="M55 50L52 10 90 32zM145 50l3-40-38 22z" fill="#ffb347" style="stroke:none"/><circle cx="100" cy="62" r="46" fill="#ffb347"/><path d="M76 62q8-10 16 0M108 62q8-10 16 0M88 78q12 10 24 0" style="stroke:#14102b;stroke-width:5"/></g></g></svg><svg viewBox="0 0 200 230" role="img" aria-label="Персонаж танцует" hidden><g class="all"><g class="legL"><path d="M82 165l-10 45h-14"/></g><g class="legR"><path d="M118 165l10 45h14"/></g><g class="armL"><path d="M62 118L28 96 22 62"/></g><g class="armR"><path d="M138 118l34-22 6-34"/></g><rect x="60" y="100" width="80" height="70" rx="34" fill="#b79cff"/><g class="head"><path d="M54 98V56a46 46 0 0 1 92 0v42l-15-10-16 10-15-10-15 10-16-10z" fill="#fff" style="stroke:none"/><path d="M76 62q8-10 16 0M108 62q8-10 16 0M88 78q12 10 24 0" style="stroke:#14102b;stroke-width:5"/></g></g></svg></div>
+<div id="quick"><button data-t="Переведи на английский: " title="Перевод" aria-label="Перевод">🌍</button><button data-t="Напиши код: " title="Код" aria-label="Код">💻</button><button data-t="Нарисуй: " title="Рисунок" aria-label="Рисунок">🎨</button><button data-t="Предложи идеи: " title="Идеи" aria-label="Идеи">💡</button><button data-t="Объясни простыми словами: " title="Объяснить" aria-label="Объяснить">📚</button><button data-t="Напиши письмо: " title="Письмо" aria-label="Письмо">✍️</button><button data-t="Дай рецепт из: " title="Рецепт" aria-label="Рецепт">🍳</button><button data-t="Реши задачу по шагам: " title="Задача" aria-label="Задача">🧮</button><button data-t="Найди свежие новости о: " title="Новости" aria-label="Новости">📰</button></div>
+<div class="row"><label class="ic" id="clip" title="Добавить картинку" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01"/></svg><input type="file" id="pic" accept="image/*" aria-label="Картинка"></label><button id="mic" hidden aria-label="Диктовать"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input type="text" id="q" placeholder="Спросите что-нибудь" aria-label="Вопрос"><button id="go" aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+<script>
+const $=i=>document.getElementById(i),chats=[],prefs={};
+let history=[];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let sample=null,busy=false,move=0;
+function add(t,c){const d=document.createElement('div');d.className='m '+(c||'');d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+add('Здравствуйте! Я Humon. Чем помочь?');
+const ready=(async()=>{try{sample=await window.claude.use('sample')}catch(e){}})();
+function render(el,text){
+ el.textContent='';
+ text.split(/```([\w+-]*)[^\S\n]*\n([\s\S]*?)```/).forEach((part,i,all)=>{
+  if(i%3===0){el.append(part);return}
+  if(i%3===1)return;
+  if(all[i-1]==='svg'){const img=new Image();img.alt='Рисунок';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(part);img.style.cssText='display:block;width:280px;max-width:100%';el.append(img)}
+  const box=document.createElement('div'),b=document.createElement('button'),pre=document.createElement('pre');
+  b.textContent='Копировать';b.style.cssText='width:auto;height:30px;border-radius:8px;padding:0 10px';
+  pre.textContent=part;pre.style.cssText='overflow:auto;max-height:260px;background:#141414;padding:10px;border-radius:10px;font-size:13px';
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(part);b.textContent='Скопировано'}catch(e){getSelection().selectAllChildren(pre);b.textContent='Выделено, скопируйте вручную'}};
+  box.append(b,pre);el.append(box)
+ })
+}
+async function send(){
+ const t=$('q').value.trim(),pic=$('pic');if(!t||busy)return;busy=true;$('q').value='';add(t,'u');
+ const out=add('Думаю…');$('orb').classList.add('busy');$('dancer').hidden=false;move=(move+1+Math.floor(Math.random()*4))%5;$('dancer').className='d'+move;
+ await ready;
+ if(!sample){out.textContent='ИИ здесь недоступен. Откройте страницу на claude.ai, войдя в аккаунт.';$('q').value=t}
+ else try{
+  const msgs=[...history.slice(-10),{role:'user',content:t}];
+  msgs[0]={role:msgs[0].role,content:'Ты Humon, вежливый и краткий личный помощник. Отвечай на языке пользователя. Код всегда помещай в блоки ```язык. Если просят нарисовать картинку, значок или логотип, верни оригинальный SVG с viewBox и xmlns в блоке ```svg. Фотографии ты создавать не умеешь, скажи об этом и предложи рисунок.\n\n'+msgs[0].content};
+  const lim=await sample.limits(),opts={cache:false,onText:x=>{out.textContent=x.text;$('log').scrollTop=1e9}};
+  if(lim.webSearch)opts.webSearch=true;
+  if(pic.files&&pic.files.length&&lim.images)opts.images=[pic.files[0]];
+  const r=await sample(msgs,opts);
+  render(out,r.text);
+  if(r.truncated)out.append('\n(Ответ обрезан. Напишите «продолжи».)');
+  for(const src of r.sources||[]){if(!/^https?:/.test(src.url))continue;const a=document.createElement('a');a.href=src.url;a.target='_blank';a.rel='noopener';a.textContent=src.title||src.url;a.style.cssText='display:block;color:var(--ring)';out.appendChild(a)}
+  pic.value='';$('clip').classList.remove('has');
+  history.push({role:'user',content:t},{role:'assistant',content:r.text});
+  if(!chats.includes(history))chats.unshift(history);
+  if(!await persist(history))add('Не удалось сохранить этот чат.');
+  if($('say').checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(r.text))}
+ }catch(e){out.textContent=e.code==='rate_limited'?'Слишком много запросов. Подождите немного и отправьте ещё раз.':'Не получилось получить ответ. Отправьте вопрос ещё раз.';$('q').value=t}
+ $('orb').classList.remove('busy');$('dancer').hidden=true;busy=false;
+}
+$('go').onclick=send;
+$('pic').onchange=()=>$('clip').classList.toggle('has',$('pic').files.length>0);
+function show(msgs,hello){history=msgs;$('log').textContent='';if(!msgs.length)add(hello);for(const m of msgs){const d=add(m.content,m.role==='user'?'u':'');if(m.role!=='user')render(d,m.content)}$('log').scrollTop=1e9}
+$('new').onclick=()=>{if(!busy)show([],'Начнём заново. Чем помочь?')};
+$('hist').onclick=()=>{const box=$('chats');box.textContent=chats.length?'':'Пока пусто.';for(const c of chats){const x=document.createElement('button');x.textContent=c[0].content.slice(0,60);x.onclick=()=>{if(busy)return;show(c);$('list').close()};box.append(x)}$('list').showModal()};
+$('gear').onclick=()=>$('set').showModal();
+function apply(){for(const k of ['who','bg','size'])if(prefs[k])$(k).value=prefs[k];$('say').checked=!!prefs.say;
+ document.documentElement.style.background=document.body.style.background=$('bg').value;document.body.style.fontSize=$('size').value;
+ document.querySelectorAll('#dancer svg').forEach((v,i)=>v.toggleAttribute('hidden',i!=$('who').value))}
+for(const k of ['who','bg','size','say'])$(k).onchange=()=>{prefs[k]=k==='say'?$(k).checked:$(k).value;save('humon-prefs',prefs);apply();if(prefsDoc)prefsDoc.set({...prefs}).catch(()=>{})};
+$('wipe').onclick=async()=>{if(busy)return;if($('wipe').dataset.sure){if(!await wipeAll()){$('wipe').textContent='Не получилось, повторите';return}show([],'Все чаты удалены.');delete $('wipe').dataset.sure;$('wipe').textContent='Удалить все чаты';$('set').close()}else{$('wipe').dataset.sure=1;$('wipe').textContent='Нажмите ещё раз для удаления'}};
+document.querySelectorAll('#quick button').forEach(x=>x.onclick=()=>{$('q').value=x.dataset.t;$('q').focus()});
+Object.assign(prefs,load('humon-prefs',{}));apply();
+let col=null,prefsDoc=null;
+async function persist(c){
+ await cloud;
+ if(!col)return save('humon-chats',chats);
+ c.id=c.id||'c'+Date.now();
+ try{await col.doc(c.id).set({t:Date.now(),msgs:c.slice(-40)});return true}catch(e){return false}
+}
+async function wipeAll(){
+ await cloud;
+ try{if(col)for(const c of chats)if(c.id)await col.doc(c.id).delete()}catch(e){return false}
+ chats.length=0;if(!col)save('humon-chats',chats);return true
+}
+const cloud=(async()=>{
+ try{
+  const db=await window.claude.use('db'),user=await window.claude.use('user');
+  const id=db&&user&&await user.id();if(!id)throw 0;
+  const c=db.collection('data/users/'+id+'/h/chats'),pd=db.collection('data/users/'+id).doc('prefs');
+  const snap=await c.get(),ps=await pd.get();
+  for(const d of [...snap.docs].sort((a,b)=>b.data().t-a.data().t)){const m=[...d.data().msgs];m.id=d.id;chats.push(m)}
+  if(ps.exists){Object.assign(prefs,ps.data());apply()}
+  col=c;prefsDoc=pd;$('where').textContent='Чаты сохраняются в вашем аккаунте.';
+ }catch(e){
+  chats.push(...load('humon-chats',[]));$('where').textContent='Вход не найден: чаты сохраняются только в этом браузере.';
+ }
+ if(chats.length&&!history.length&&!busy)show(chats[0]);
+})();
+ready.then(async()=>{if(sample&&(await sample.limits()).images)$('clip').hidden=false});
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){$('mic').hidden=false;$('mic').onclick=()=>{const r=new SR();r.lang='ru-RU';r.onresult=e=>{$('q').value=e.results[0][0].transcript;send()};r.onerror=()=>add('Микрофон здесь недоступен. Напишите вопрос текстом.');try{r.start()}catch(e){}}}
+</script>
+</body>
+</html>
