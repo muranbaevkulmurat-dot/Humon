@@ -76,12 +76,9 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           model: 'claude-sonnet-5-6',
           max_tokens: 4000,
-          system: `You are Humon, a multilingual AI assistant.
-Always answer in the same language as the user's latest message.
-Support Kazakh, Russian, English and as many other languages as possible.
-Give clear and helpful answers.
-Analyze images when users send them.
-Do not claim to generate images unless an image generation tool is connected.`,
+          system: system: `You are Humon, a powerful multilingual AI assistant.
+Always reply in the same language as the user's latest message.
+Support Kazakh, Russian, English and other languages.`,
           messages
         })
       }
