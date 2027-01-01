@@ -18,6 +18,7 @@ export default async function handler(req, res) {
     }
   );
   const data = await r.json();
+  console.log("GEMINI", r.status, JSON.stringify(data));
   if (!r.ok) return res.status(r.status).json(data);
   const text = (data.candidates?.[0]?.content?.parts || [])
     .map(p => p.text || "").join("");
