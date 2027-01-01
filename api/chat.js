@@ -1,112 +1,25 @@
-```javascript
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  try {
-    const idToken = (req.headers.authorization || '').replace('Bearer ', '');
-
-    if (!idToken) {
-      return res.status(401).json({ error: 'Login required' });
+  if (req.method !== "POST") return res.status(405).end();
+  const contents = req.body.messages.map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: typeof m.content === "string"
+      ? m.content
+      : m.content.map(c => c.text || "").join("") }],
+  }));
+  const r = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": process.env.GEMINI_API_KEY,
+      },
+      body: JSON.stringify({ contents }),
     }
-
-    const who = await fetch(
-      'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' +
-      process.env.FIREBASE_API_KEY,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ idToken })
-      }
-    );
-
-    if (!who.ok) {
-      return res.status(401).json({ error: 'Invalid Firebase token' });
-    }
-
-    const userData = await who.json();
-    const email = userData.users?.[0]?.email?.toLowerCase();
-
-    const allowed = (process.env.ALLOWED_EMAILS || '')
-      .toLowerCase()
-      .split(',')
-      .map(x => x.trim());
-
-    if (!email || !allowed.includes(email)) {
-      return res.status(403).json({ error: 'Email not allowed' });
-    }
-
-    const { messages, image } = req.body || {};
-
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: 'Messages required' });
-    }
-
-    if (image) {
-      const last = messages[messages.length - 1];
-
-      last.content = [
-        {
-          type: 'image',
-          source: {
-            type: 'base64',
-            media_type: image.type,
-            data: image.data
-          }
-        },
-        {
-          type: 'text',
-          text: typeof last.content === 'string'
-            ? last.content
-            : 'Analyze this image.'
-        }
-      ];
-    }
-
-    const response = await fetch(
-      'https://api.anthropic.com/v1/messages',
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': process.env.ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-5-6',
-          max_tokens: 4000,
-          system: system: `You are Humon, a powerful multilingual AI assistant.
-Always reply in the same language as the user's latest message.
-Support Kazakh, Russian, English and other languages.`,
-          messages
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error('Anthropic error:', data);
-      return res.status(response.status).json({ error: data });
-    }
-
-    const blocks = (data.content || []).filter(
-      item => item.type === 'text'
-    );
-
-    return res.status(200).json({
-      text: blocks.map(item => item.text).join(''),
-      sources: [],
-      truncated: data.stop_reason === 'max_tokens'
-    });
-
-  } catch (error) {
-    console.error('Humon error:', error);
-
-    return res.status(500).json({
-      error: error.message
-    });
-  }
+  );
+  const data = await r.json();
+  if (!r.ok) return res.status(r.status).json(data);
+  const text = (data.candidates?.[0]?.content?.parts || [])
+    .map(p => p.text || "").join("");
+  res.json({ content: [{ type: "text", text }] });
 }
-```
